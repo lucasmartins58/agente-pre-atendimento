@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Guia de Implementação — WhatsApp + Typebot</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #07090f;
+    --surface: #0e1118;
+    --surface2: #151820;
+    --border: #1e2233;
+    --blue: #4f8ef7;
+    --blue-dim: #4f8ef722;
+    --green: #00e57a;
+    --amber: #f5a623;
+    --red: #f05050;
+    --purple: #a78bfa;
+    --cyan: #22d3ee;
+    --text: #e8eaf0;
+    --muted: #5a6070;
+    --muted2: #8892a4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: 72px 48px 56px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -120px; left: -120px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, #4f8ef718 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; right: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, #00e57a0e 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #4f8ef722; border: 1px solid #4f8ef733;
+    border-radius: 100px; padding: 5px 14px;
+    font-size: 11px; font-weight: 500; color: var(--blue);
+    letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 20px;
+  }
+  .hero-tag::before { content: '●'; font-size: 8px; }
+  .hero h1 {
+    font-family: 'Syne', sans-serif; font-size: 44px; font-weight: 800;
+    line-height: 1.1; color: #fff; max-width: 680px;
+  }
+  .hero h1 span { color: var(--blue); }
+  .hero-sub { margin-top: 16px; color: var(--muted2); font-size: 16px; max-width: 560px; font-weight: 300; }
+  .hero-meta { display: flex; gap: 0; margin-top: 36px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .meta-block { flex: 1; padding: 16px 20px; border-right: 1px solid var(--border); }
+  .meta-block:last-child { border-right: none; }
+  .meta-l { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 5px; }
+  .meta-v { font-size: 14px; color: var(--text); font-weight: 500; }
+
+  /* LAYOUT */
+  .layout { display: grid; grid-template-columns: 260px 1fr; }
+  .sidenav {
+    border-right: 1px solid var(--border);
+    padding: 32px 0;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .sidenav-section { margin-bottom: 8px; }
+  .sidenav-label { padding: 12px 24px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); font-weight: 600; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 24px; cursor: pointer; transition: all 0.2s; border-left: 2px solid transparent; text-decoration: none; }
+  .nav-item:hover { background: var(--surface2); }
+  .nav-item.active { border-left-color: var(--blue); background: var(--blue-dim); }
+  .nav-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .nav-text { font-size: 12.5px; color: var(--muted2); }
+  .nav-item.active .nav-text { color: var(--text); font-weight: 500; }
+
+  .main { padding: 48px; }
+  .section { margin-bottom: 72px; scroll-margin-top: 32px; }
+  .section-header { margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+  .section-eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--blue); font-weight: 700; margin-bottom: 8px; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; color: #fff; }
+  .section-desc { font-size: 14px; color: var(--muted2); margin-top: 5px; font-weight: 300; }
+
+  /* ARCH DIAGRAM */
+  .arch {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 32px; flex-wrap: wrap;
+  }
+  .arch-node {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 20px; min-width: 110px; text-align: center;
+  }
+  .arch-icon { font-size: 22px; }
+  .arch-label { font-size: 11px; font-weight: 600; color: var(--text); }
+  .arch-sub { font-size: 10px; color: var(--muted2); }
+  .arch-arrow {
+    font-family: 'JetBrains Mono', monospace; font-size: 18px;
+    color: var(--muted); padding: 0 8px; flex-shrink: 0;
+  }
+  .arch-branch {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .arch-branch-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px; font-size: 11px;
+  }
+
+  /* STEPS */
+  .steps { display: flex; flex-direction: column; gap: 2px; }
+  .step {
+    display: flex; gap: 0; align-items: stretch;
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    background: var(--surface);
+  }
+  .step-num {
+    background: var(--surface2); padding: 18px 16px; font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--blue); border-right: 1px solid var(--border);
+    display: flex; align-items: flex-start; width: 44px; justify-content: center;
+    flex-shrink: 0; padding-top: 20px;
+  }
+  .step-body { padding: 18px 20px; flex: 1; }
+  .step-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .step-desc { font-size: 13px; color: var(--muted2); line-height: 1.55; }
+  .step-code {
+    background: #0a0c14; border: 1px solid #1a2030; border-radius: 7px;
+    padding: 10px 14px; margin-top: 10px; font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px; line-height: 1.6; color: #8892a4; white-space: pre; overflow-x: auto;
+  }
+  .step-code .kw { color: #4f8ef7; }
+  .step-code .str { color: #00e57a; }
+  .step-code .cm { color: #3d4a60; }
+  .step-code .var { color: #f5a623; }
+  .step-code .key { color: #a78bfa; }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th {
+    text-align: left; padding: 10px 14px; background: var(--surface2);
+    color: var(--muted2); font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px;
+    border-bottom: 1px solid var(--border); font-weight: 600;
+  }
+  .data-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--muted2); vertical-align: top; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+  .data-table td:first-child { color: var(--text); font-weight: 500; }
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 100px;
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+  }
+
+  /* CARDS GRID */
+  .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px; transition: border-color 0.2s;
+  }
+  .card:hover { border-color: #2a3040; }
+  .card-icon { font-size: 20px; margin-bottom: 10px; }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .card-desc { font-size: 13px; color: var(--muted2); line-height: 1.55; }
+  .card-tag { margin-top: 10px; font-size: 11px; font-weight: 600; }
+
+  /* CHECKLIST */
+  .checklist { display: flex; flex-direction: column; gap: 0; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-box {
+    width: 20px; height: 20px; border-radius: 5px;
+    border: 2px solid var(--border); flex-shrink: 0; margin-top: 2px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .check-box.done { background: var(--green); border-color: var(--green); }
+  .check-box.done::after { content: '✓'; font-size: 11px; color: #000; font-weight: 700; }
+  .check-text { font-size: 13px; color: var(--muted2); flex: 1; padding-top: 1px; }
+  .check-cat { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: block; margin-bottom: 3px; font-weight: 600; }
+
+  /* COST TABLE */
+  .cost-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .cost-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .cost-label { font-size: 11px; color: var(--muted2); margin-bottom: 6px; }
+  .cost-val { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; color: #fff; }
+  .cost-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* NOTIF CARD */
+  .notif-card {
+    background: #0d1a0d; border: 1px solid #00e57a33; border-radius: 12px; padding: 22px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.8; color: #8892a4;
+  }
+  .notif-card .bold { color: var(--text); font-weight: 700; }
+  .notif-card .green { color: var(--green); }
+  .notif-card .amber { color: var(--amber); }
+  .notif-card .red { color: var(--red); }
+
+  /* FOOTER */
+  .footer { border-top: 1px solid var(--border); padding: 28px 48px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; }
+
+  @media print { .sidenav { display: none; } .layout { grid-template-columns: 1fr; } .main { padding: 24px; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-tag">Typebot · WhatsApp Business API</div>
+  <h1>Guia de<br/><span>Implementação</span></h1>
+  <p class="hero-sub">Passo a passo completo para conectar o agente de pré-atendimento ao WhatsApp da sua clínica usando Typebot e Claude / GPT-4o.</p>
+  <div class="hero-meta">
+    <div class="meta-block"><div class="meta-l">Plataforma principal</div><div class="meta-v">Typebot</div></div>
+    <div class="meta-block"><div class="meta-l">Canal</div><div class="meta-v">WhatsApp Business API</div></div>
+    <div class="meta-block"><div class="meta-l">IA recomendada</div><div class="meta-v">Claude Sonnet 4</div></div>
+    <div class="meta-block"><div class="meta-l">Custo estimado</div><div class="meta-v">R$ 250–400/mês</div></div>
+    <div class="meta-block"><div class="meta-l">Tempo de setup</div><div class="meta-v">2–4 horas</div></div>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidenav">
+    <div class="sidenav-section">
+      <div class="sidenav-label">Visão Geral</div>
+      <a class="nav-item active" href="#arquitetura"><div class="nav-dot" style="background:#4f8ef7"></div><span class="nav-text">Arquitetura do sistema</span></a>
+      <a class="nav-item" href="#prereqs"><div class="nav-dot" style="background:#f5a623"></div><span class="nav-text">Pré-requisitos</span></a>
+    </div>
+    <div class="sidenav-section">
+      <div class="sidenav-label">Configuração</div>
+      <a class="nav-item" href="#typebot"><div class="nav-dot" style="background:#22d3ee"></div><span class="nav-text">Fluxo no Typebot</span></a>
+      <a class="nav-item" href="#api-ia"><div class="nav-dot" style="background:#a78bfa"></div><span class="nav-text">Integração com a IA</span></a>
+      <a class="nav-item" href="#handoff-conf"><div class="nav-dot" style="background:#00e57a"></div><span class="nav-text">Detecção de handoff</span></a>
+      <a class="nav-item" href="#notificacao"><div class="nav-dot" style="background:#f5a623"></div><span class="nav-text">Notificação ao humano</span></a>
+    </div>
+    <div class="sidenav-section">
+      <div class="sidenav-label">Operação</div>
+      <a class="nav-item" href="#boas-praticas"><div class="nav-dot" style="background:#f05050"></div><span class="nav-text">Boas práticas</span></a>
+      <a class="nav-item" href="#checklist"><div class="nav-dot" style="background:#00e57a"></div><span class="nav-text">Checklist de lançamento</span></a>
+      <a class="nav-item" href="#custos"><div class="nav-dot" style="background:#8892a4"></div><span class="nav-text">Custos estimados</span></a>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ARQUITETURA -->
+    <section class="section" id="arquitetura">
+      <div class="section-header">
+        <div class="section-eyebrow">Parte 1</div>
+        <div class="section-title">Arquitetura do Sistema</div>
+        <div class="section-desc">Como as peças se conectam — do primeiro "Olá" do lead até a notificação do atendente.</div>
+      </div>
+      <div class="arch">
+        <div class="arch-node">
+          <div class="arch-icon">📱</div>
+          <div class="arch-label">Lead</div>
+          <div class="arch-sub">WhatsApp</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="arch-icon">💬</div>
+          <div class="arch-label">WA Business API</div>
+          <div class="arch-sub">Meta / Z-API</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node" style="border-color:#22d3ee44">
+          <div class="arch-icon">🤖</div>
+          <div class="arch-label">Typebot</div>
+          <div class="arch-sub">Fluxo + loop</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node" style="border-color:#a78bfa44">
+          <div class="arch-icon">✨</div>
+          <div class="arch-label">Claude / GPT</div>
+          <div class="arch-sub">Geração de resposta</div>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-branch">
+          <div class="arch-branch-item" style="border-color:#f0505033;color:#f05050">❌ Sem handoff → loop</div>
+          <div class="arch-branch-item" style="border-color:#00e57a33;color:#00e57a">✅ Handoff → notifica humano</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRÉ-REQUISITOS -->
+    <section class="section" id="prereqs">
+      <div class="section-header">
+        <div class="section-eyebrow">Parte 1</div>
+        <div class="section-title">Pré-Requisitos</div>
+        <div class="section-desc">Tudo que você precisa ter antes de começar o setup.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Onde obter</th>
+              <th>Observação</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>WhatsApp Business API</td>
+              <td>Meta for Developers</td>
+              <td>Necessário CNPJ e número exclusivo</td>
+              <td><span class="badge" style="background:#f5a62322;color:#f5a623;border:1px solid #f5a62344">Obrigatório</span></td>
+            </tr>
+            <tr>
+              <td>Typebot (Cloud)</td>
+              <td>typebot.io</td>
+              <td>Plano gratuito: até 200 chats/mês</td>
+              <td><span class="badge" style="background:#f5a62322;color:#f5a623;border:1px solid #f5a62344">Obrigatório</span></td>
+            </tr>
+            <tr>
+              <td>Chave de API da IA</td>
+              <td>anthropic.com ou openai.com</td>
+              <td>Claude Sonnet recomendado</td>
+              <td><span class="badge" style="background:#f5a62322;color:#f5a623;border:1px solid #f5a62344">Obrigatório</span></td>
+            </tr>
+            <tr>
+              <td>Z-API ou 360Dialog</td>
+              <td>z-api.io / 360dialog.com</td>
+              <td>Alternativa mais simples à Meta API</td>
+              <td><span class="badge" style="background:#4f8ef722;color:#4f8ef7;border:1px solid #4f8ef744">Opcional</span></td>
+            </tr>
+            <tr>
+              <td>CRM / Webhook destino</td>
+              <td>HubSpot, RD Station, Zapier</td>
+              <td>Para receber o resumo do lead</td>
+              <td><span class="badge" style="background:#4f8ef722;color:#4f8ef7;border:1px solid #4f8ef744">Opcional</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TYPEBOT -->
+    <section class="section" id="typebot">
+      <div class="section-header">
+        <div class="section-eyebrow">Parte 2</div>
+        <div class="section-title">Fluxo no Typebot</div>
+        <div class="section-desc">8 blocos que compõem o fluxo completo. Configure nesta ordem exata.</div>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-body">
+            <div class="step-title">Entrada do lead</div>
+            <div class="step-desc">Bloco do tipo <strong>Input de texto</strong>. Variável de saída: <code style="font-family:'JetBrains Mono';font-size:12px;background:#0a0c14;padding:1px 6px;border-radius:4px;color:#f5a623">{{mensagem_usuario}}</code>. No WhatsApp, a primeira mensagem do lead dispara o fluxo automaticamente — o agente faz a saudação.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-body">
+            <div class="step-title">Manutenção do histórico</div>
+            <div class="step-desc">Bloco <strong>Set Variable</strong> para acumular a conversa. O histórico é enviado a cada chamada para a IA manter o contexto.</div>
+            <div class="step-code"><span class="cm">// Se {{historico}} vazio, iniciar. Senão, acumular.</span>
+{{historico}} + [{"role":"user","content":"{{mensagem_usuario}}"}]</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-body">
+            <div class="step-title">HTTP Request → IA</div>
+            <div class="step-desc">Bloco <strong>HTTP Request (POST)</strong>. Enviar o histórico completo e receber a resposta do agente.</div>
+            <div class="step-code"><span class="cm">— Claude (Anthropic) —</span>
+<span class="key">URL:</span>     <span class="str">https://api.anthropic.com/v1/messages</span>
+<span class="key">Header:</span>  x-api-key: <span class="var">SUA_CHAVE</span> | anthropic-version: 2023-06-01
+<span class="key">Body:</span>    model: <span class="str">"claude-sonnet-4-20250514"</span> | messages: {{historico}}
+<span class="key">Saída:</span>   {{resposta_ia}} ← body.content[0].text
+
+<span class="cm">— OpenAI (GPT-4o) —</span>
+<span class="key">URL:</span>     <span class="str">https://api.openai.com/v1/chat/completions</span>
+<span class="key">Saída:</span>   {{resposta_ia}} ← body.choices[0].message.content</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">04</div>
+          <div class="step-body">
+            <div class="step-title">Atualizar histórico com a resposta da IA</div>
+            <div class="step-desc">Adicionar a resposta do agente ao histórico antes de verificar o handoff.</div>
+            <div class="step-code">{{historico}} + [{"role":"assistant","content":"{{resposta_ia}}"}]</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">05</div>
+          <div class="step-body">
+            <div class="step-title" style="color:#22d3ee">Condição: detectar handoff?</div>
+            <div class="step-desc">Bloco <strong>Condition</strong>. Verificar se <code style="font-family:'JetBrains Mono';font-size:12px;background:#0a0c14;padding:1px 6px;border-radius:4px;color:#f5a623">{{resposta_ia}}</code> contém <code style="font-family:'JetBrains Mono';font-size:12px;background:#0a0c14;padding:1px 6px;border-radius:4px;color:#00e57a">&lt;&lt;&lt;HANDOFF_START&gt;&gt;&gt;</code><br/>
+            <strong>NÃO →</strong> limpar a resposta e enviar ao lead → voltar ao Bloco 01<br/>
+            <strong>SIM →</strong> ir para o Bloco 06</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">06</div>
+          <div class="step-body">
+            <div class="step-title">Extrair dados do JSON de handoff</div>
+            <div class="step-desc">Bloco <strong>Code (JavaScript)</strong> para parsear o JSON gerado pela IA.</div>
+            <div class="step-code"><span class="kw">const</span> <span class="var">match</span> = resposta_ia.<span class="var">match</span>(<span class="str">/&lt;&lt;&lt;HANDOFF_START&gt;&gt;&gt;([\s\S]*?)&lt;&lt;&lt;HANDOFF_END&gt;&gt;&gt;/</span>);
+<span class="kw">const</span> d = JSON.<span class="var">parse</span>(<span class="var">match</span>[1].trim());
+<span class="kw">return</span> { nome: d.nome, queixa: d.queixa_principal,
+  objetivo: d.objetivo, interesse: d.nivel_interesse,
+  canal: d.canal_origem, emocional: d.contexto_emocional };</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">07</div>
+          <div class="step-body">
+            <div class="step-title">Notificar atendente humano</div>
+            <div class="step-desc">Bloco <strong>Send Message</strong> (WhatsApp para o atendente) <em>ou</em> <strong>HTTP Request</strong> para webhook (CRM, Zapier, N8N, Slack).</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">08</div>
+          <div class="step-body">
+            <div class="step-title">Mensagem final ao lead + encerramento</div>
+            <div class="step-desc">Enviar a mensagem de transição para o lead e encerrar o fluxo do agente automatizado.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTIFICAÇÃO -->
+    <section class="section" id="handoff-conf">
+      <div class="section-header">
+        <div class="section-eyebrow">Parte 2</div>
+        <div class="section-title">Detecção e Limpeza da Resposta</div>
+        <div class="section-desc">Antes de enviar ao lead, remova o bloco de handoff do texto da IA.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:12px;">Set Variable — {{resposta_limpa}}</div>
+        <div class="step-code" style="background:#0a0c14;border:1px solid #1a2030;border-radius:8px;padding:14px;font-family:'JetBrains Mono';font-size:12px;line-height:1.65;color:#8892a4;">{{resposta_ia}}.<span style="color:#4f8ef7">replace</span>(<span style="color:#00e57a">/&lt;&lt;&lt;HANDOFF_START&gt;&gt;&gt;[\s\S]*?&lt;&lt;&lt;HANDOFF_END&gt;&gt;&gt;/g</span>, <span style="color:#00e57a">''</span>).<span style="color:#4f8ef7">trim</span>()</div>
+        <div style="margin-top:12px;font-size:13px;color:var(--muted2);">Envie <strong style="color:var(--amber);font-family:'JetBrains Mono';font-size:12px;">{{resposta_limpa}}</strong> ao lead — nunca <code style="font-family:'JetBrains Mono';font-size:11px;color:var(--muted)">{{resposta_ia}}</code> diretamente.</div>
+      </div>
+    </section>
+
+    <section class="section" id="notificacao">
+      <div class="section-header">
+        <div class="section-eyebrow">Parte 2</div>
+        <div class="section-title">Notificação para o Atendente Humano</div>
+        <div class="section-desc">Modelo de mensagem enviada ao atendente assim que o handoff é detectado.</div>
+      </div>
+      <div class="notif-card">
+        <div class="bold green">🔔 NOVO LEAD QUALIFICADO — PRÉ-ATENDIMENTO CONCLUÍDO</div>
+        <div style="margin-top:12px">
+          <div>👤 <span class="bold">Nome:</span> <span class="amber">{{lead_nome}}</span></div>
+          <div>📲 <span class="bold">Canal:</span> <span class="amber">{{lead_canal}}</span></div>
+          <div>🎯 <span class="bold">Objetivo:</span> <span class="amber">{{lead_objetivo}}</span></div>
+          <div>😟 <span class="bold">Queixa:</span> <span class="amber">{{lead_queixa}}</span></div>
+          <div>💬 <span class="bold">Emocional:</span> <span class="amber">{{lead_emocional}}</span></div>
+          <div>📊 <span class="bold">Interesse:</span> <span class="amber">{{lead_interesse}}</span></div>
+        </div>
+        <div style="margin-top:14px;border-top:1px solid #1a3020;padding-top:12px">
+          <div>➡️ <span class="bold">Próximo passo:</span> confirmar horário e enviar opções de pagamento.</div>
+          <div class="red" style="margin-top:4px">⚠️ Lead NÃO foi informado de preços ainda.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOAS PRÁTICAS -->
+    <section class="section" id="boas-praticas">
+      <div class="section-header">
+        <div class="section-eyebrow">Parte 3</div>
+        <div class="section-title">Boas Práticas de Operação</div>
+        <div class="section-desc">Configurações que aumentam a taxa de conversão e a experiência do lead.</div>
+      </div>
+      <div class="cards-grid">
+        <div class="card" style="border-color:#22d3ee33">
+          <div class="card-icon">⏱️</div>
+          <div class="card-title" style="color:#22d3ee">Delay de digitação</div>
+          <div class="card-desc">Configure um Wait de 1–3 segundos antes de enviar cada resposta. Imita digitação real e melhora a percepção de humanidade no atendimento.</div>
+          <div class="card-tag" style="color:#22d3ee">→ Bloco "Wait" no Typebot</div>
+        </div>
+        <div class="card" style="border-color:#f5a62333">
+          <div class="card-icon">🔄</div>
+          <div class="card-title" style="color:#f5a623">Limite de turnos</div>
+          <div class="card-desc">Crie uma variável <code style="font-family:'JetBrains Mono';font-size:11px">{{turnos}}</code> e incremente a cada loop. Se ≥ 10, force o handoff mesmo sem confirmação da IA.</div>
+          <div class="card-tag" style="color:#f5a623">→ Condition + contador no Typebot</div>
+        </div>
+        <div class="card" style="border-color:#f0505033">
+          <div class="card-icon">🚫</div>
+          <div class="card-title" style="color:#f05050">Fallback fora do escopo</div>
+          <div class="card-desc">Adicione instrução no system prompt para redirecionar perguntas fora do escopo da clínica sem perder o contexto da conversa.</div>
+          <div class="card-tag" style="color:#f05050">→ Instrução no system prompt</div>
+        </div>
+        <div class="card" style="border-color:#a78bfa33">
+          <div class="card-icon">🕐</div>
+          <div class="card-title" style="color:#a78bfa">Horário de atendimento</div>
+          <div class="card-desc">Fora do horário, colete nome e telefone e informe que a equipe retornará. Não deixe o lead sem resposta.</div>
+          <div class="card-tag" style="color:#a78bfa">→ Condition por horário no Typebot</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHECKLIST -->
+    <section class="section" id="checklist">
+      <div class="section-header">
+        <div class="section-eyebrow">Parte 3</div>
+        <div class="section-title">Checklist de Lançamento</div>
+        <div class="section-desc">Valide todos os itens antes de colocar o agente em produção.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 24px;">
+        <div class="checklist">
+          <div class="check-item"><div class="check-box done"></div><div class="check-text"><span class="check-cat">System Prompt</span>System prompt testado com pelo menos 10 simulações de atendimento</div></div>
+          <div class="check-item"><div class="check-box done"></div><div class="check-text"><span class="check-cat">Handoff</span>Detecção de handoff funcionando — JSON extraído sem erros</div></div>
+          <div class="check-item"><div class="check-box"></div><div class="check-text"><span class="check-cat">Notificação</span>Notificação chegando ao atendente humano (WhatsApp ou CRM)</div></div>
+          <div class="check-item"><div class="check-box"></div><div class="check-text"><span class="check-cat">UX</span>Delay de digitação configurado (1–3 segundos)</div></div>
+          <div class="check-item"><div class="check-box"></div><div class="check-text"><span class="check-cat">Segurança</span>Fallback fora do escopo testado</div></div>
+          <div class="check-item"><div class="check-box"></div><div class="check-text"><span class="check-cat">Limites</span>Contador de turnos com limite máximo configurado</div></div>
+          <div class="check-item"><div class="check-box"></div><div class="check-text"><span class="check-cat">Disponibilidade</span>Mensagem fora do horário configurada e testada</div></div>
+          <div class="check-item"><div class="check-box"></div><div class="check-text"><span class="check-cat">Equipe</span>Atendente humano treinado para ler e usar o resumo do lead</div></div>
+          <div class="check-item"><div class="check-box"></div><div class="check-text"><span class="check-cat">WhatsApp</span>Número exclusivo para o agente (não compartilhado com app pessoal)</div></div>
+          <div class="check-item"><div class="check-box"></div><div class="check-text"><span class="check-cat">Monitoramento</span>20 atendimentos monitorados antes de operar sem supervisão</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CUSTOS -->
+    <section class="section" id="custos">
+      <div class="section-header">
+        <div class="section-eyebrow">Parte 3</div>
+        <div class="section-title">Custos Estimados</div>
+        <div class="section-desc">Para uma clínica com ~200 atendimentos/mês.</div>
+      </div>
+      <div class="cost-grid">
+        <div class="cost-card">
+          <div class="cost-label">Typebot Cloud (Starter)</div>
+          <div class="cost-val" style="color:#4f8ef7">US$ 39</div>
+          <div class="cost-sub">/mês · conversas ilimitadas</div>
+        </div>
+        <div class="cost-card">
+          <div class="cost-label">Claude Sonnet (por atendimento)</div>
+          <div class="cost-val" style="color:#00e57a">US$ 0,003</div>
+          <div class="cost-sub">≈ US$ 0,60/mês para 200 leads</div>
+        </div>
+        <div class="cost-card">
+          <div class="cost-label">WA Business API (Meta)</div>
+          <div class="cost-val" style="color:#f5a623">Grátis</div>
+          <div class="cost-sub">até 1.000 conversas/mês iniciadas pelo usuário</div>
+        </div>
+        <div class="cost-card" style="border-color:#00e57a44;background:#0d1a12">
+          <div class="cost-label">Total estimado (BRL)</div>
+          <div class="cost-val" style="color:#00e57a">R$ 250–400</div>
+          <div class="cost-sub">/mês · 200 atendimentos</div>
+        </div>
+      </div>
+      <div style="margin-top:16px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--muted2);">
+        💡 Para iniciar: <strong style="color:var(--text);">Z-API + Typebot Cloud</strong> é a combinação mais simples — sem aprovação da Meta, setup em horas. Migre para a Meta Cloud API quando o volume crescer.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="footer">
+  <span>Guia de Implementação · Agente de Pré-Atendimento · v1.0</span>
+  <span>Revisar a cada 3 meses ou após mudanças nos protocolos</span>
+</div>
+
+<script>
+  document.querySelectorAll('.nav-item').forEach(a => {
+    a.addEventListener('click', function() {
+      document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+  document.querySelectorAll('.check-box').forEach(box => {
+    box.addEventListener('click', function() {
+      this.classList.toggle('done');
+    });
+  });
+</script>
+</body>
+</html>
